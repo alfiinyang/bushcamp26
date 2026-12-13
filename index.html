@@ -430,99 +430,285 @@
           </div>
         </div>
 
-        <form class="reg-form reveal" id="regForm" novalidate>
-          <fieldset class="reg-type">
+        <form class="reg-form reveal" id="regForm" data-type="camper" novalidate>
+          <!-- Camper / Volunteer Switcher -->
+          <fieldset class="reg-type" id="regTypeSwitch">
             <legend class="visually-hidden">Registering as</legend>
-            <label class="seg"><input type="radio" name="regType" value="camper" checked /><span>Camper</span></label>
-            <label class="seg"><input type="radio" name="regType" value="volunteer" /><span>Volunteer</span></label>
+            <label class="seg"><input type="radio" name="regType" value="camper" checked /><span>Camper Registration</span></label>
+            <label class="seg"><input type="radio" name="regType" value="volunteer" /><span>Volunteer Sign-Up</span></label>
           </fieldset>
 
-          <!-- 1. Personal Information -->
-          <fieldset class="form-block">
-            <legend>1. Personal Information</legend>
+          <!-- Dynamic Step Progress Indicator -->
+          <div class="stepper" id="formStepper" aria-label="Registration progress"></div>
+
+          <!-- ==================== STEP 1: Personal Information (Shared) ==================== -->
+          <fieldset class="form-step" data-step="personal" data-title="Personal">
+            <legend>Personal Information</legend>
+            <p class="step-desc">Tell us who you are and how we can reach you.</p>
+
             <div class="row-2">
-              <label class="field">Surname<input type="text" name="surname" required
-                  autocomplete="family-name" /></label>
-              <label class="field">First Name<input type="text" name="firstName" required
-                  autocomplete="given-name" /></label>
+              <label class="field">Surname <span class="req">*</span>
+                <input type="text" name="surname" required autocomplete="family-name" placeholder="e.g. Okon" />
+              </label>
+              <label class="field">First Name <span class="req">*</span>
+                <input type="text" name="firstName" required autocomplete="given-name" placeholder="e.g. Samuel" />
+              </label>
             </div>
-            <div class="field">
-              <span class="field-label">Gender</span>
-              <div class="options-inline">
-                <label class="opt"><input type="radio" name="gender" value="Male" required /> Male</label>
-                <label class="opt"><input type="radio" name="gender" value="Female" /> Female</label>
+
+            <div class="row-2">
+              <div class="field">
+                <span class="field-label">Gender <span class="req">*</span></span>
+                <div class="options-inline">
+                  <label class="opt"><input type="radio" name="gender" value="Male" required /> Male</label>
+                  <label class="opt"><input type="radio" name="gender" value="Female" /> Female</label>
+                </div>
+              </div>
+              <label class="field">Age Group <span class="req">*</span>
+                <select name="ageGroup" id="ageGroupSelect" required>
+                  <option value="">Select age group</option>
+                  <option value="Under 18">Under 18</option>
+                  <option value="18–25">18–25</option>
+                  <option value="26–35">26–35</option>
+                  <option value="36+">36+</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">Phone Number <span class="req">*</span>
+                <input type="tel" name="phone" required autocomplete="tel" placeholder="+234…" />
+              </label>
+              <label class="field">WhatsApp Number <span class="hint">(if different)</span>
+                <input type="tel" name="whatsapp" placeholder="Leave blank if same" />
+              </label>
+            </div>
+
+            <label class="field">Email Address <span class="hint">(optional)</span>
+              <input type="email" name="email" autocomplete="email" placeholder="you@example.com" />
+            </label>
+
+            <div class="camper-only">
+              <div class="row-2">
+                <label class="field">Residential Address <span class="req">*</span>
+                  <input type="text" name="address" autocomplete="street-address" placeholder="Street / Area / Town" />
+                </label>
+                <label class="field">State of Residence <span class="req">*</span>
+                  <select name="state">
+                    <option value="">Select state</option>
+                    <option>Akwa Ibom</option>
+                    <option>Abia</option>
+                    <option>Adamawa</option>
+                    <option>Anambra</option>
+                    <option>Bauchi</option>
+                    <option>Bayelsa</option>
+                    <option>Benue</option>
+                    <option>Borno</option>
+                    <option>Cross River</option>
+                    <option>Delta</option>
+                    <option>Ebonyi</option>
+                    <option>Edo</option>
+                    <option>Ekiti</option>
+                    <option>Enugu</option>
+                    <option>FCT – Abuja</option>
+                    <option>Gombe</option>
+                    <option>Imo</option>
+                    <option>Jigawa</option>
+                    <option>Kaduna</option>
+                    <option>Kano</option>
+                    <option>Katsina</option>
+                    <option>Kebbi</option>
+                    <option>Kogi</option>
+                    <option>Kwara</option>
+                    <option>Lagos</option>
+                    <option>Nasarawa</option>
+                    <option>Niger</option>
+                    <option>Ogun</option>
+                    <option>Ondo</option>
+                    <option>Osun</option>
+                    <option>Oyo</option>
+                    <option>Plateau</option>
+                    <option>Rivers</option>
+                    <option>Sokoto</option>
+                    <option>Taraba</option>
+                    <option>Yobe</option>
+                    <option>Zamfara</option>
+                    <option>Outside Nigeria</option>
+                  </select>
+                </label>
               </div>
             </div>
-            <div class="row-2">
-              <label class="field">Phone Number<input type="tel" name="phone" required autocomplete="tel"
-                  placeholder="+234…" /></label>
-              <label class="field">WhatsApp Contact<input type="tel" name="whatsapp" placeholder="+234…" /></label>
+
+            <div class="camper-only">
+              <div class="sub-divider">Church Affiliation</div>
+              <div class="field">
+                <span class="field-label">Church Membership <span class="req">*</span></span>
+                <div class="options-stack">
+                  <label class="opt"><input type="radio" name="membershipStatus" value="JAM Member" /> Church Member (Jesus The Advocate Ministry)</label>
+                  <label class="opt"><input type="radio" name="membershipStatus" value="Visiting / First-Time Guest" /> Visiting / Guest from Another Ministry</label>
+                </div>
+              </div>
             </div>
-            <label class="field">Age Group
-              <select name="ageGroup" required>
-                <option value="">Select age group</option>
-                <option>Under 18</option>
-                <option>18–25</option>
-                <option>26–35</option>
-                <option>36+</option>
+          </fieldset>
+
+          <!-- ==================== STEP 2 (Camper): Camp & Logistics ==================== -->
+          <fieldset class="form-step" data-step="logistics" data-for="camper" data-title="Camp &amp; Travel" hidden>
+            <legend>Camp Participation &amp; Transport</legend>
+            <p class="step-desc">Help us plan your arrival and camp experience.</p>
+
+            <div class="field">
+              <span class="field-label">Have you attended Bushcamp Fire before? <span class="req">*</span></span>
+              <div class="options-inline">
+                <label class="opt"><input type="radio" name="attendedBefore" value="No – First Time" /> No, first time</label>
+                <label class="opt"><input type="radio" name="attendedBefore" value="Yes – Returning" /> Yes, attended before</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Will you use the camp's arranged transportation (Abak Circus)? <span class="req">*</span></span>
+              <div class="options-stack">
+                <label class="opt"><input type="radio" name="campTransport" value="Yes – Abak Circus Bus" /> Yes — I will join the camp bus at Abak Circus</label>
+                <label class="opt"><input type="radio" name="campTransport" value="No – Own Transport" /> No — I will arrange my own transport to Mbiakot</label>
+              </div>
+            </div>
+
+            <label class="field">How did you hear about the camp? <span class="req">*</span>
+              <select name="referralSource">
+                <option value="">Select an option</option>
+                <option>Church Announcement</option>
+                <option>Friend or Family</option>
+                <option>WhatsApp / Social Media</option>
+                <option>Flyer / Invitation</option>
+                <option>Previous Bushcamp</option>
+                <option>Other</option>
               </select>
             </label>
-          </fieldset>
 
-          <!-- 2. Availability -->
-          <fieldset class="form-block">
-            <legend>2. Availability</legend>
-            <div class="options-stack">
-              <label class="opt volunteer-only"><input type="checkbox" name="availability" value="Pre-camp" />
-                Pre-camp</label>
-              <label class="opt"><input type="checkbox" name="availability" value="During Camp" /> During Camp (26th –
-                29th December)</label>
-              <label class="opt volunteer-only"><input type="checkbox" name="availability" value="Post-camp" />
-                Post-camp (29th December)</label>
-            </div>
-          </fieldset>
-
-          <!-- 3. Role Preferences (volunteers) -->
-          <fieldset class="form-block volunteer-only" id="roleBlock">
-            <legend>3. Role Preferences <span class="hint" id="roleCount">(select up to 2)</span></legend>
-            <div class="role-options">
-              <label class="opt"><input type="checkbox" name="roles" value="Camp Coordinators" /> Camp
-                Coordinators</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Prayer / Spiritual Prep Team" /> Prayer /
-                Spiritual Prep</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Bush Clearing Team" /> Bush Clearing</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Builders / Setup Crew" /> Builders / Setup
-                Crew</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Technical Team" /> Technical Team</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Kitchen / Catering" /> Kitchen /
-                Catering</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Media / Publicity" /> Media /
-                Publicity</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Logistics / Mobility" /> Logistics /
-                Mobility</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Ushering / Protocol" /> Ushering /
-                Protocol</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Welfare / Administration" /> Welfare /
-                Administration</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Finance & Procurement" /> Finance &amp;
-                Procurement</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Clean-up & Sanitation Team" /> Clean-up
-                &amp; Sanitation</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Documentation & Reporting" /> Documentation
-                &amp; Reporting</label>
-              <label class="opt"><input type="checkbox" name="roles" value="Safety & Support" /> Safety &amp;
-                Support</label>
-            </div>
-            <label class="field">Experience Summary <span class="hint">(optional)</span>
-              <textarea name="experience" rows="3" placeholder="Related past role experience"></textarea>
+            <label class="field">What do you hope to gain from the camp? <span class="req">*</span>
+              <textarea name="expectations" rows="2" placeholder="Your spiritual expectations or prayer focus for Bushcamp 2026"></textarea>
             </label>
-            <label class="field">Additional Skills
-              <input type="text" name="skills" placeholder="e.g. first aid, photography, driving" />
+
+            <label class="field">Additional Notes for Organisers <span class="hint">(optional)</span>
+              <textarea name="additionalInfo" rows="2" placeholder="Anything else you would like the planning team to know"></textarea>
+            </label>
+          </fieldset>
+
+          <!-- ==================== STEP 3 (Camper): Emergency & Health ==================== -->
+          <fieldset class="form-step" data-step="safety" data-for="camper" data-title="Safety &amp; Health" hidden>
+            <legend>Emergency Contact &amp; Health</legend>
+            <p class="step-desc">Kept strictly confidential for your welfare on the camp grounds.</p>
+
+            <div class="row-2">
+              <label class="field">Emergency Contact's Full Name <span class="req">*</span>
+                <input type="text" name="emergencyName" placeholder="Full name" />
+              </label>
+              <label class="field">Relationship <span class="req">*</span>
+                <input type="text" name="emergencyRelation" placeholder="e.g. Parent, Spouse, Sibling" />
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">Emergency Phone Number <span class="req">*</span>
+                <input type="tel" name="emergencyPhone" placeholder="+234…" />
+              </label>
+              <label class="field">Alternative Phone <span class="hint">(optional)</span>
+                <input type="tel" name="emergencyAltPhone" placeholder="+234…" />
+              </label>
+            </div>
+
+            <div class="sub-divider">Health, Dietary &amp; Special Assistance <span class="hint">(leave blank if none)</span></div>
+
+            <label class="field">Medical Conditions &amp; Current Medications <span class="hint">(optional)</span>
+              <textarea name="medicalConditions" rows="2" placeholder="List any medical conditions (e.g. asthma, ulcer) or medications you take — leave blank if none"></textarea>
+            </label>
+
+            <div class="row-2">
+              <label class="field">Allergies &amp; Dietary Restrictions <span class="hint">(optional)</span>
+                <input type="text" name="allergiesDiet" placeholder="Food/drug allergies or diet needs" />
+              </label>
+              <label class="field">Mobility / Special Assistance <span class="hint">(optional)</span>
+                <input type="text" name="specialAssistance" placeholder="Any physical support required" />
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- ==================== STEP 2 (Volunteer): Role Preferences ==================== -->
+          <fieldset class="form-step" data-step="roles" data-for="volunteer" data-title="Team Roles" hidden>
+            <legend>Volunteer Role Preferences <span class="hint" id="roleCount">(0/2 selected)</span></legend>
+            <p class="step-desc">Select up to <strong>two</strong> volunteer teams you would like to serve in.</p>
+
+            <div class="role-options">
+              <label class="opt"><input type="checkbox" name="roles" value="Camp Coordinators" /> Camp Coordinators</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Prayer / Spiritual Prep Team" /> Prayer / Spiritual Prep</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Bush Clearing Team" /> Bush Clearing</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Builders / Setup Crew" /> Builders / Setup Crew</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Technical Team" /> Technical Team</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Kitchen / Catering" /> Kitchen / Catering</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Media / Publicity" /> Media / Publicity</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Logistics / Mobility" /> Logistics / Mobility</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Ushering / Protocol" /> Ushering / Protocol</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Welfare / Administration" /> Welfare / Administration</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Finance & Procurement" /> Finance &amp; Procurement</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Clean-up & Sanitation Team" /> Clean-up &amp; Sanitation</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Documentation & Reporting" /> Documentation &amp; Reporting</label>
+              <label class="opt"><input type="checkbox" name="roles" value="Safety & Support" /> Safety &amp; Support</label>
+            </div>
+
+            <label class="field">Experience Summary <span class="hint">(optional)</span>
+              <textarea name="experience" rows="2" placeholder="Related past volunteer or ministry experience"></textarea>
+            </label>
+
+            <label class="field">Additional Skills <span class="hint">(optional)</span>
+              <input type="text" name="skills" placeholder="e.g. first aid, carpentry, sound engineering, driving" />
+            </label>
+          </fieldset>
+
+          <!-- ==================== FINAL STEP: Consent & Declaration (Shared) ==================== -->
+          <fieldset class="form-step" data-step="consent" data-title="Consent" hidden>
+            <legend>Consent &amp; Declaration</legend>
+            <p class="step-desc">Please review and confirm your agreements below to complete registration.</p>
+
+            <div class="consent-list">
+              <label class="consent-item">
+                <input type="checkbox" name="consentAccuracyRules" value="Agreed" />
+                <span><strong>Accuracy &amp; Camp Guidelines <span class="req">*</span></strong> — I confirm that the information provided is accurate and agree to abide by all Bushcamp rules and leadership guidelines.</span>
+              </label>
+
+              <label class="consent-item">
+                <input type="checkbox" name="consentMedical" value="Agreed" />
+                <span><strong>Emergency Medical Consent <span class="req">*</span></strong> — I consent to first-aid or emergency medical attention being administered if necessary during camp.</span>
+              </label>
+
+              <label class="consent-item">
+                <input type="checkbox" name="consentMedia" value="Granted" checked />
+                <span><strong>Photography &amp; Video Consent</strong> — I grant permission for photos/videos from camp sessions to be used for ministry media and testimonies. <em class="hint">(uncheck if you prefer not)</em></span>
+              </label>
+
+              <div class="minor-consent" id="minorConsentBox" hidden>
+                <label class="consent-item">
+                  <input type="checkbox" name="consentGuardian" value="Confirmed" />
+                  <span><strong>Parent / Guardian Consent (Under 18) <span class="req">*</span></strong> — I confirm that my parent or legal guardian has granted full permission for me to attend Bushcamp 2026.</span>
+                </label>
+                <label class="field minor-guardian-field">Parent / Guardian Full Name &amp; Phone <span class="req">*</span>
+                  <input type="text" name="guardianDetails" placeholder="e.g. Mrs. Grace Okon — 0803 000 0000" />
+                </label>
+              </div>
+            </div>
+
+            <label class="field signature-field">Participant's Signature / Confirmation <span class="req">*</span>
+              <input type="text" name="signature" placeholder="Type your full name as your digital signature" />
             </label>
           </fieldset>
 
           <p class="form-error" id="formError" role="alert" hidden></p>
-          <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Register for Camp</button>
+
+          <!-- Multi-Step Navigation Controls -->
+          <div class="form-nav" id="formNav">
+            <button type="button" class="btn btn-back" id="prevStepBtn" hidden>&larr; Back</button>
+            <button type="button" class="btn btn-primary btn-next" id="nextStepBtn">Continue &rarr;</button>
+            <button type="submit" class="btn btn-primary btn-next" id="submitBtn" hidden>Complete Registration</button>
+          </div>
+
+          <!-- Post-Submission Confirmation Screen -->
           <div class="form-success" id="formSuccess" role="status" hidden></div>
         </form>
       </div>

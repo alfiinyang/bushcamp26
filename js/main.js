@@ -219,26 +219,128 @@
     restart();
   }
 
-  /* ---------- Registration form ---------- */
+  /* ---------- Multi-step Registration & Google Sheets Backend ---------- */
+  // Paste your deployed Google Apps Script Web App URL here (see scripts/google-sheets-webapp.gs):
+  const GOOGLE_SHEETS_WEBAPP_URL = "";
+
   const form = document.getElementById("regForm");
+  const typeSwitch = document.getElementById("regTypeSwitch");
+  const stepperEl = document.getElementById("formStepper");
+  const formNav = document.getElementById("formNav");
+  const prevBtn = document.getElementById("prevStepBtn");
+  const nextBtn = document.getElementById("nextStepBtn");
   const submitBtn = document.getElementById("submitBtn");
   const errorBox = document.getElementById("formError");
   const successBox = document.getElementById("formSuccess");
   const roleCount = document.getElementById("roleCount");
+  const ageGroupSelect = document.getElementById("ageGroupSelect");
+  const minorConsentBox = document.getElementById("minorConsentBox");
+  const allStepEls = Array.from(form.querySelectorAll(".form-step"));
   const roleInputs = Array.from(form.querySelectorAll('input[name="roles"]'));
   const MAX_ROLES = 2;
 
+  let currentType = "camper";
+  let stepIndex = 0;
+
+  const PHONE_RE = /^\+?[\d\s()-]{7,}$/;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const escapeHtml = (str) =>
+    String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+  const getActiveSteps = () =>
+    allStepEls.filter((el) => !el.dataset.for || el.dataset.for === currentType);
+
+  const syncMinorConsent = () => {
+    const isMinor = ageGroupSelect.value === "Under 18";
+    minorConsentBox.hidden = !isMinor;
+    if (!isMinor) {
+      const cb = form.querySelector('input[name="consentGuardian"]');
+      const txt = form.querySelector('input[name="guardianDetails"]');
+      if (cb) cb.checked = false;
+      if (txt) txt.value = "";
+    }
+  };
+
+  const renderStepper = () => {
+    const steps = getActiveSteps();
+    stepperEl.innerHTML = "";
+    steps.forEach((stepEl, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "step-pill" + (idx === stepIndex ? " is-active" : idx < stepIndex ? " is-done" : "");
+      if (idx === stepIndex) btn.setAttribute("aria-current", "step");
+
+      const num = document.createElement("span");
+      num.className = "step-num";
+      num.textContent = idx < stepIndex ? "✓" : String(idx + 1);
+
+      const label = document.createElement("span");
+      label.className = "step-label";
+      label.innerHTML = stepEl.dataset.title || `Step ${idx + 1}`;
+
+      btn.append(num, label);
+      if (idx < stepIndex) {
+        btn.addEventListener("click", () => goToStep(idx));
+      }
+      stepperEl.appendChild(btn);
+    });
+  };
+
+  const renderCurrentStep = (scrollIfNeeded = false) => {
+    const steps = getActiveSteps();
+    if (stepIndex >= steps.length) stepIndex = steps.length - 1;
+    if (stepIndex < 0) stepIndex = 0;
+
+    const activeEl = steps[stepIndex];
+    allStepEls.forEach((el) => {
+      el.hidden = el !== activeEl;
+    });
+
+    syncMinorConsent();
+    renderStepper();
+
+    const isFirst = stepIndex === 0;
+    const isLast = stepIndex === steps.length - 1;
+    prevBtn.hidden = isFirst;
+    nextBtn.hidden = isLast;
+    submitBtn.hidden = !isLast;
+    submitBtn.textContent =
+      currentType === "volunteer" ? "Submit Volunteer Sign-Up" : "Complete Registration";
+
+    hideError();
+
+    if (scrollIfNeeded) {
+      const rect = form.getBoundingClientRect();
+      if (rect.top < 50) {
+        form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
+    }
+  };
+
+  const goToStep = (idx) => {
+    stepIndex = idx;
+    renderCurrentStep(true);
+  };
+
   const setType = (type) => {
-    form.dataset.type = type;
-    const radio = form.querySelector(`input[name="regType"][value="${type}"]`);
+    currentType = type === "volunteer" ? "volunteer" : "camper";
+    form.dataset.type = currentType;
+    const radio = form.querySelector(`input[name="regType"][value="${currentType}"]`);
     if (radio) radio.checked = true;
-    submitBtn.textContent = type === "volunteer" ? "Submit Volunteer Sign-Up" : "Register for Camp";
-    if (type === "camper") {
-      // Clear volunteer-only selections
-      form.querySelectorAll(".volunteer-only input").forEach((i) => (i.checked = false));
+
+    // Show wizard chrome in case we are returning from confirmation screen
+    typeSwitch.hidden = false;
+    stepperEl.hidden = false;
+    formNav.hidden = false;
+    successBox.hidden = true;
+
+    if (currentType === "camper") {
+      roleInputs.forEach((i) => (i.checked = false));
       updateRoles();
     }
-    hideMessages();
+    stepIndex = 0;
+    renderCurrentStep(false);
   };
 
   const updateRoles = () => {
@@ -251,96 +353,304 @@
     roleCount.textContent = `(${chosen}/${MAX_ROLES} selected)`;
   };
 
-  const hideMessages = () => {
-    errorBox.hidden = true;
-    successBox.hidden = true;
+  const clearValidationMarks = () => {
+    form.querySelectorAll(".invalid").forEach((el) => el.classList.remove("invalid"));
+    form.querySelectorAll(".group-invalid").forEach((el) => el.classList.remove("group-invalid"));
   };
+
+  const hideError = () => {
+    errorBox.hidden = true;
+    clearValidationMarks();
+  };
+
+  const showError = (messages, focusEl) => {
+    errorBox.textContent = messages[0] + (messages.length > 1 ? ` (+${messages.length - 1} more)` : "");
+    errorBox.hidden = false;
+    if (focusEl && typeof focusEl.focus === "function") focusEl.focus();
+  };
+
+  const readFormData = () => {
+    const fd = new FormData(form);
+    const str = (key) => (fd.get(key) || "").toString().trim();
+    return {
+      regType: currentType,
+      surname: str("surname"),
+      firstName: str("firstName"),
+      gender: str("gender"),
+      ageGroup: str("ageGroup"),
+      phone: str("phone"),
+      whatsapp: str("whatsapp"),
+      email: str("email"),
+      address: str("address"),
+      state: str("state"),
+      membershipStatus: str("membershipStatus"),
+      attendedBefore: str("attendedBefore"),
+      campTransport: str("campTransport"),
+      referralSource: str("referralSource"),
+      expectations: str("expectations"),
+      additionalInfo: str("additionalInfo"),
+      emergencyName: str("emergencyName"),
+      emergencyRelation: str("emergencyRelation"),
+      emergencyPhone: str("emergencyPhone"),
+      emergencyAltPhone: str("emergencyAltPhone"),
+      medicalConditions: str("medicalConditions"),
+      allergiesDiet: str("allergiesDiet"),
+      specialAssistance: str("specialAssistance"),
+      roles: fd.getAll("roles"),
+      experience: str("experience"),
+      skills: str("skills"),
+      consentAccuracyRules: fd.get("consentAccuracyRules") ? "Yes" : "No",
+      consentMedical: fd.get("consentMedical") ? "Yes" : "No",
+      consentMedia: fd.get("consentMedia") ? "Yes" : "No",
+      consentGuardian: fd.get("consentGuardian") ? "Yes" : "No",
+      guardianDetails: str("guardianDetails"),
+      signature: str("signature"),
+    };
+  };
+
+  const validateStep = (stepKey, data) => {
+    clearValidationMarks();
+    const errors = [];
+    let firstInvalid = null;
+
+    const markInput = (name) => {
+      const el = form.querySelector(`[name="${name}"]`);
+      if (!el) return;
+      if (el.type === "radio" || el.type === "checkbox") {
+        const group =
+          el.closest(".consent-item") ||
+          el.closest(".options-inline") ||
+          el.closest(".options-stack") ||
+          el.closest(".role-options");
+        if (group) group.classList.add("group-invalid");
+      } else {
+        el.classList.add("invalid");
+      }
+      if (!firstInvalid) firstInvalid = el;
+    };
+
+    if (stepKey === "personal") {
+      if (!data.surname) { errors.push("Surname is required."); markInput("surname"); }
+      if (!data.firstName) { errors.push("First name is required."); markInput("firstName"); }
+      if (!data.gender) { errors.push("Please select your gender."); markInput("gender"); }
+      if (!data.ageGroup) { errors.push("Please select your age group."); markInput("ageGroup"); }
+      if (!PHONE_RE.test(data.phone)) { errors.push("Please enter a valid phone number."); markInput("phone"); }
+      if (data.whatsapp && !PHONE_RE.test(data.whatsapp)) { errors.push("Please enter a valid WhatsApp number."); markInput("whatsapp"); }
+      if (data.email && !EMAIL_RE.test(data.email)) { errors.push("Please enter a valid email address."); markInput("email"); }
+      if (currentType === "camper") {
+        if (!data.address) { errors.push("Residential address is required."); markInput("address"); }
+        if (!data.state) { errors.push("Please select your state of residence."); markInput("state"); }
+        if (!data.membershipStatus) {
+          errors.push("Please indicate your church membership status.");
+          markInput("membershipStatus");
+        }
+      }
+    }
+
+    if (stepKey === "logistics") {
+      if (!data.attendedBefore) { errors.push("Please indicate if you have attended Bushcamp before."); markInput("attendedBefore"); }
+      if (!data.campTransport) { errors.push("Please select your transportation preference (Abak Circus)."); markInput("campTransport"); }
+      if (!data.referralSource) { errors.push("Please tell us how you heard about the camp."); markInput("referralSource"); }
+      if (!data.expectations) { errors.push("Please share briefly what you hope to gain from the camp."); markInput("expectations"); }
+    }
+
+    if (stepKey === "safety") {
+      if (!data.emergencyName) { errors.push("Emergency contact's full name is required."); markInput("emergencyName"); }
+      if (!data.emergencyRelation) { errors.push("Emergency contact's relationship is required."); markInput("emergencyRelation"); }
+      if (!PHONE_RE.test(data.emergencyPhone)) { errors.push("Please enter a valid emergency contact phone number."); markInput("emergencyPhone"); }
+      if (data.emergencyAltPhone && !PHONE_RE.test(data.emergencyAltPhone)) {
+        errors.push("Please enter a valid alternative emergency phone number.");
+        markInput("emergencyAltPhone");
+      }
+    }
+
+    if (stepKey === "roles") {
+      if (!data.roles.length) { errors.push("Please select at least one volunteer team role."); markInput("roles"); }
+      if (data.roles.length > MAX_ROLES) { errors.push(`You can select up to ${MAX_ROLES} volunteer roles.`); markInput("roles"); }
+    }
+
+    if (stepKey === "consent") {
+      if (data.consentAccuracyRules !== "Yes") {
+        errors.push("Please confirm accuracy and agreement to camp rules.");
+        markInput("consentAccuracyRules");
+      }
+      if (data.consentMedical !== "Yes") {
+        errors.push("Emergency medical consent is required.");
+        markInput("consentMedical");
+      }
+      if (data.ageGroup === "Under 18") {
+        if (data.consentGuardian !== "Yes") {
+          errors.push("Parent / Guardian consent is required for participants under 18.");
+          markInput("consentGuardian");
+        }
+        if (!data.guardianDetails) {
+          errors.push("Please provide Parent / Guardian name and phone number.");
+          markInput("guardianDetails");
+        }
+      }
+      if (data.signature.length < 2) {
+        errors.push("Please type your full name to sign and confirm.");
+        markInput("signature");
+      }
+    }
+
+    return { errors, firstInvalid };
+  };
+
+  // Clear field error ring immediately when edited
+  form.addEventListener("input", (e) => {
+    e.target.classList.remove("invalid");
+    const grp = e.target.closest(".group-invalid");
+    if (grp) grp.classList.remove("group-invalid");
+  });
+  form.addEventListener("change", (e) => {
+    e.target.classList.remove("invalid");
+    const grp = e.target.closest(".group-invalid");
+    if (grp) grp.classList.remove("group-invalid");
+  });
+
+  ageGroupSelect.addEventListener("change", syncMinorConsent);
 
   form.querySelectorAll('input[name="regType"]').forEach((r) =>
     r.addEventListener("change", () => setType(r.value))
   );
   roleInputs.forEach((i) => i.addEventListener("change", updateRoles));
 
-  // CTAs that preselect registration type
+  // Hero & section CTAs that preselect Camper vs Volunteer
   document.querySelectorAll("[data-reg-type]").forEach((el) =>
     el.addEventListener("click", () => setType(el.dataset.regType))
   );
 
-  const validate = (data) => {
-    const errors = [];
-    form.querySelectorAll(".invalid").forEach((el) => el.classList.remove("invalid"));
-    const mark = (name) => {
-      const el = form.querySelector(`[name="${name}"]`);
-      if (el && el.type !== "radio") el.classList.add("invalid");
-    };
-
-    if (!data.surname) { errors.push("Surname is required."); mark("surname"); }
-    if (!data.firstName) { errors.push("First name is required."); mark("firstName"); }
-    if (!data.gender) errors.push("Please select your gender.");
-    if (!/^\+?[\d\s()-]{7,}$/.test(data.phone || "")) { errors.push("Please enter a valid phone number."); mark("phone"); }
-    if (data.whatsapp && !/^\+?[\d\s()-]{7,}$/.test(data.whatsapp)) { errors.push("Please enter a valid WhatsApp number."); mark("whatsapp"); }
-    if (!data.ageGroup) { errors.push("Please select an age group."); mark("ageGroup"); }
-    if (!data.availability.length) errors.push("Please select your availability.");
-    if (data.regType === "volunteer") {
-      if (!data.roles.length) errors.push("Please select at least one volunteer role.");
-      if (data.roles.length > MAX_ROLES) errors.push(`You can select up to ${MAX_ROLES} roles.`);
+  nextBtn.addEventListener("click", () => {
+    const steps = getActiveSteps();
+    const currentStepKey = steps[stepIndex].dataset.step;
+    const data = readFormData();
+    const { errors, firstInvalid } = validateStep(currentStepKey, data);
+    if (errors.length) {
+      showError(errors, firstInvalid);
+      return;
     }
-    return errors;
-  };
+    goToStep(stepIndex + 1);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    goToStep(stepIndex - 1);
+  });
+
+  // Pressing Enter on non-final steps advances to next step instead of premature submit
+  form.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName === "TEXTAREA" || e.target.type === "submit" || e.target.type === "button") {
+      return;
+    }
+    const steps = getActiveSteps();
+    if (stepIndex < steps.length - 1) {
+      e.preventDefault();
+      nextBtn.click();
+    }
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    hideMessages();
+    hideError();
 
-    const fd = new FormData(form);
-    const data = {
-      regType: fd.get("regType"),
-      surname: (fd.get("surname") || "").trim(),
-      firstName: (fd.get("firstName") || "").trim(),
-      gender: fd.get("gender") || "",
-      phone: (fd.get("phone") || "").trim(),
-      whatsapp: (fd.get("whatsapp") || "").trim(),
-      ageGroup: fd.get("ageGroup") || "",
-      availability: fd.getAll("availability"),
-      roles: fd.getAll("roles"),
-      experience: (fd.get("experience") || "").trim(),
-      skills: (fd.get("skills") || "").trim(),
+    const data = readFormData();
+    const steps = getActiveSteps();
+
+    // Validate all active steps in order, jumping to the earliest step with an issue
+    for (let i = 0; i < steps.length; i++) {
+      const { errors, firstInvalid } = validateStep(steps[i].dataset.step, data);
+      if (errors.length) {
+        if (i !== stepIndex) {
+          stepIndex = i;
+          renderCurrentStep(true);
+          validateStep(steps[i].dataset.step, data);
+        }
+        showError(errors, firstInvalid);
+        return;
+      }
+    }
+
+    const payload = {
+      ...data,
+      whatsapp: data.whatsapp || data.phone,
+      medicalConditions: data.medicalConditions || "None",
+      allergiesDiet: data.allergiesDiet || "None",
+      specialAssistance: data.specialAssistance || "None",
+      guardianDetails: data.ageGroup === "Under 18" ? data.guardianDetails : "N/A (Adult)",
+      consentGuardian: data.ageGroup === "Under 18" ? data.consentGuardian : "N/A",
       submittedAt: new Date().toISOString(),
     };
 
-    const errors = validate(data);
-    if (errors.length) {
-      errorBox.textContent = errors[0] + (errors.length > 1 ? ` (+${errors.length - 1} more)` : "");
-      errorBox.hidden = false;
-      return;
-    }
-
     submitBtn.disabled = true;
-    const label = submitBtn.textContent;
+    prevBtn.disabled = true;
+    const originalLabel = submitBtn.textContent;
     submitBtn.textContent = "Submitting…";
 
     try {
-      // TODO: replace with a real backend endpoint (e.g. Google Apps Script, Formspree, or an API).
-      const stored = JSON.parse(localStorage.getItem("bushcamp26_registrations") || "[]");
-      stored.push(data);
-      localStorage.setItem("bushcamp26_registrations", JSON.stringify(stored));
-      await new Promise((r) => setTimeout(r, 600));
+      if (GOOGLE_SHEETS_WEBAPP_URL) {
+        // text/plain avoids CORS OPTIONS preflight blocked by Google Apps Script
+        const res = await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const json = await res.json();
+        if (json && json.status && json.status !== "ok") {
+          throw new Error(json.message || "Google Sheets rejected submission");
+        }
+      } else {
+        console.info(
+          "GOOGLE_SHEETS_WEBAPP_URL is empty — saved locally for testing. Deploy scripts/google-sheets-webapp.gs and paste the Web App URL in js/main.js."
+        );
+        await new Promise((r) => setTimeout(r, 500));
+      }
+
+      // Keep local backup copy in browser storage
+      try {
+        const stored = JSON.parse(localStorage.getItem("bushcamp26_registrations") || "[]");
+        stored.push(payload);
+        localStorage.setItem("bushcamp26_registrations", JSON.stringify(stored));
+      } catch (_) {}
+
+      const safeName = escapeHtml(data.firstName);
+      const safeRoles = escapeHtml(data.roles.join(" & "));
+      const transportNote =
+        currentType === "camper" && data.campTransport.startsWith("Yes")
+          ? "Abak Circus Camp Bus"
+          : "Bushcamp Grounds, Mbiakot";
+
+      allStepEls.forEach((el) => (el.hidden = true));
+      typeSwitch.hidden = true;
+      stepperEl.hidden = true;
+      formNav.hidden = true;
 
       successBox.innerHTML =
-        data.regType === "volunteer"
-          ? `🔥 Thank you, ${data.firstName}! Your volunteer sign-up for <strong>${data.roles.join(" &amp; ")}</strong> has been received. The planning team will reach out to you.`
-          : `🔥 Thank you, ${data.firstName}! Your registration for Bushcamp 2026 has been received. See you in Mbiakot, December 26th – 29th.`;
+        currentType === "volunteer"
+          ? `<div class="success-meta">Volunteer Sign-Up &middot; Dec 26–29</div>
+             <h3>🔥 Thank You, ${safeName}!</h3>
+             <p>Your sign-up for <strong>${safeRoles}</strong> has been recorded. The Bushcamp planning team will reach out to you via phone/WhatsApp.</p>
+             <button type="button" class="btn btn-back" id="resetRegBtn">Register Another Person</button>`
+          : `<div class="success-meta">Camper Registration &middot; ${escapeHtml(transportNote)}</div>
+             <h3>🔥 Registration Confirmed, ${safeName}!</h3>
+             <p>We look forward to welcoming you to <strong>Unquenchable Flame (Bushcamp 2026)</strong> in Mbiakot, December 26th – 29th.</p>
+             <button type="button" class="btn btn-back" id="resetRegBtn">Register Another Person</button>`;
       successBox.hidden = false;
-      const type = data.regType;
+
+      const savedType = currentType;
       form.reset();
-      setType(type);
-      successBox.hidden = false;
+      updateRoles();
+
+      document.getElementById("resetRegBtn").addEventListener("click", () => {
+        setType(savedType);
+      });
     } catch (err) {
-      errorBox.textContent = "Something went wrong. Please try again.";
-      errorBox.hidden = false;
+      console.error(err);
+      showError(["Could not submit your registration. Please check your internet connection and try again."]);
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = label;
+      prevBtn.disabled = false;
+      submitBtn.textContent = originalLabel;
     }
   });
 
