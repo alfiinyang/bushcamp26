@@ -206,29 +206,34 @@
 
   /* ---------- Video modal ---------- */
   const modal = document.getElementById("videoModal");
-  const modalVideo = document.getElementById("modalVideo");
+  const videoFrame = document.getElementById("videoFrame");
   let lastFocus = null;
 
-  const openVideo = (src) => {
+  // Vimeo iframe is injected only on demand and removed on close (stops playback).
+  const openVideo = (vimeoId, title) => {
     lastFocus = document.activeElement;
-    modalVideo.src = src; // loaded only on demand
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://player.vimeo.com/video/${encodeURIComponent(vimeoId)}?autoplay=1&autopause=0&player_id=0&app_id=58479`;
+    iframe.allow = "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.setAttribute("frameborder", "0");
+    iframe.allowFullscreen = true;
+    iframe.title = title || "Bushcamp testimonial video";
+    videoFrame.replaceChildren(iframe);
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     modal.querySelector(".video-close").focus();
-    modalVideo.play().catch(() => {});
     if (carousel) carousel.classList.add("paused");
   };
   const closeVideo = () => {
-    modalVideo.pause();
-    modalVideo.removeAttribute("src");
-    modalVideo.load();
+    videoFrame.replaceChildren();
     modal.hidden = true;
     document.body.style.overflow = "";
     if (lastFocus) lastFocus.focus();
   };
 
-  document.querySelectorAll("[data-video]").forEach((btn) =>
-    btn.addEventListener("click", () => openVideo(btn.dataset.video))
+  document.querySelectorAll("[data-vimeo]").forEach((btn) =>
+    btn.addEventListener("click", () => openVideo(btn.dataset.vimeo, btn.dataset.title))
   );
   modal.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeVideo));
   document.addEventListener("keydown", (e) => {
