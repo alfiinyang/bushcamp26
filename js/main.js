@@ -130,7 +130,8 @@
     const slides = Array.from(track.children);
     const dotsWrap = carousel.querySelector(".carousel-dots");
     const SLIDE_MS = 7000;
-    let index = 0, timer = null, paused = false;
+    let index = 0, timer = null, paused = false, videoPlaying = false;
+    const players = [];
 
     carousel.style.setProperty("--slide-ms", `${SLIDE_MS}ms`);
 
@@ -145,7 +146,9 @@
     });
 
     const go = (i, user = false) => {
-      index = (i + slides.length) % slides.length;
+      const next = (i + slides.length) % slides.length;
+      if (next !== index) players.forEach((p) => p.pause().catch(() => {})); // stop video when leaving its slide
+      index = next;
       track.style.transform = `translateX(-${index * 100}%)`;
       dots.forEach((d, n) => {
         d.setAttribute("aria-selected", String(n === index));
@@ -161,10 +164,22 @@
       if (!paused && !reduceMotion) timer = setInterval(() => go(index + 1), SLIDE_MS);
     };
     const setPaused = (state) => {
-      paused = state;
-      carousel.classList.toggle("paused", state);
+      paused = state || videoPlaying; // never auto-advance while a video is playing
+      carousel.classList.toggle("paused", paused);
       restart();
     };
+
+    // Inline Vimeo players: hold the carousel while a video plays
+    if (window.Vimeo && window.Vimeo.Player) {
+      carousel.querySelectorAll('iframe[src*="player.vimeo.com"]').forEach((frame) => {
+        const player = new Vimeo.Player(frame);
+        players.push(player);
+        player.on("play", () => { videoPlaying = true; setPaused(true); });
+        const stopped = () => { videoPlaying = false; setPaused(carousel.matches(":hover")); };
+        player.on("pause", stopped);
+        player.on("ended", stopped);
+      });
+    }
 
     carousel.querySelector(".prev").addEventListener("click", () => go(index - 1, true));
     carousel.querySelector(".next").addEventListener("click", () => go(index + 1, true));
@@ -203,42 +218,6 @@
     go(0);
     restart();
   }
-
-  /* ---------- Video modal ---------- */
-  const modal = document.getElementById("videoModal");
-  const videoFrame = document.getElementById("videoFrame");
-  let lastFocus = null;
-
-  // Vimeo iframe is injected only on demand and removed on close (stops playback).
-  const openVideo = (vimeoId, title) => {
-    lastFocus = document.activeElement;
-    const iframe = document.createElement("iframe");
-    iframe.src = `https://player.vimeo.com/video/${encodeURIComponent(vimeoId)}?autoplay=1&autopause=0&player_id=0&app_id=58479`;
-    iframe.allow = "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share";
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.setAttribute("frameborder", "0");
-    iframe.allowFullscreen = true;
-    iframe.title = title || "Bushcamp testimonial video";
-    videoFrame.replaceChildren(iframe);
-    modal.hidden = false;
-    document.body.style.overflow = "hidden";
-    modal.querySelector(".video-close").focus();
-    if (carousel) carousel.classList.add("paused");
-  };
-  const closeVideo = () => {
-    videoFrame.replaceChildren();
-    modal.hidden = true;
-    document.body.style.overflow = "";
-    if (lastFocus) lastFocus.focus();
-  };
-
-  document.querySelectorAll("[data-vimeo]").forEach((btn) =>
-    btn.addEventListener("click", () => openVideo(btn.dataset.vimeo, btn.dataset.title))
-  );
-  modal.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeVideo));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.hidden) closeVideo();
-  });
 
   /* ---------- Registration form ---------- */
   const form = document.getElementById("regForm");

@@ -878,54 +878,17 @@ a {
   object-fit: cover;
 }
 
-.video-thumb {
-  cursor: pointer;
+/* Inline Vimeo embed – Vimeo supplies its own thumbnail & play button */
+.slide-media.video-embed {
+  min-height: 560px;
 }
 
-.video-thumb img {
-  filter: brightness(.6);
-  transition: filter .3s, transform .6s var(--ease);
-}
-
-.video-thumb:hover img {
-  filter: brightness(.75);
-  transform: scale(1.04);
-}
-
-.play-btn {
+.video-embed iframe {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 84px;
-  height: 84px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: var(--crimson);
-  box-shadow: 0 0 0 10px rgba(192, 38, 38, .3), 0 0 40px rgba(255, 159, 28, .5);
-  animation: pulse 2.2s infinite;
-}
-
-.play-btn::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 55%;
-  translate: -50% -50%;
-  border-style: solid;
-  border-width: 14px 0 14px 22px;
-  border-color: transparent transparent transparent #fff;
-}
-
-@keyframes pulse {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 8px rgba(192, 38, 38, .3), 0 0 40px rgba(255, 159, 28, .4);
-  }
-
-  50% {
-    box-shadow: 0 0 0 16px rgba(192, 38, 38, .12), 0 0 50px rgba(255, 159, 28, .6);
-  }
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .slide-text {
@@ -1026,66 +989,6 @@ a {
   to {
     transform: scaleX(1);
   }
-}
-
-/* Video modal */
-.video-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-
-.video-modal[hidden] {
-  display: none;
-}
-
-.video-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(5, 7, 10, .88);
-  backdrop-filter: blur(6px);
-}
-
-.video-modal-inner {
-  position: relative;
-  width: min(calc(85vh * 9 / 16), 100%);
-}
-
-/* Vimeo embed is portrait (9:16, i.e. 177.78% padding) */
-.video-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #000;
-  box-shadow: var(--shadow);
-}
-
-.video-frame iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.video-close {
-  position: absolute;
-  top: -48px;
-  right: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--crimson);
-  color: #fff;
-  border: 0;
-  font-size: 1.6rem;
-  cursor: pointer;
-  line-height: 1;
 }
 
 /* =========================================================
@@ -1568,6 +1471,16 @@ a {
 
   .slide-media {
     aspect-ratio: 16 / 10;
+  }
+
+  .slide-media.video-embed {
+    aspect-ratio: 9 / 16;
+    min-height: 0;
+    height: min(75vh, 640px);
+    width: auto;
+    max-width: 100%;
+    justify-self: center;
+    background: var(--charcoal);
   }
 }
 
